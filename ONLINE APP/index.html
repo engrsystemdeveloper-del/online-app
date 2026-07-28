@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AppSheet Workflow Inventory Hub</title>
+  <style>
+    :root {
+      --bg-main: #020617;
+      --bg-sidebar: #090d16;
+      --bg-card: #0f172a;
+      --bg-card-hover: #1e293b;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #2563eb;
+      --accent-green: #16a34a;
+      --accent-red: #ef4444;
+      --accent-warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Navigation Drawer */
+    sidebar {
+      width: 250px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 15px;
+    }
+
+    .brand {
+      margin-bottom: 25px;
+    }
+
+    .brand h2 {
+      font-size: 1.1rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .nav-section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item button {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .nav-item button:hover, .nav-item button.active {
+      background-color: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .user-footer {
+      border-top: 1px solid var(--border-color);
+      padding-top: 15px;
+    }
+
+    .user-info {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .btn-logout {
+      width: 100%;
+      background-color: rgba(239, 68, 68, 0.1);
+      color: var(--accent-red);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      padding: 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Main Content Area */
+    main {
+      flex: 1;
+      padding: 25px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Metrics KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 15px;
+    }
+
+    .kpi-card h3 {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .kpi-card .value {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .kpi-card .value.revenue {
+      color: var(--accent-green);
+    }
+
+    /* Strategic Dashboard Layout */
+    .dashboard-body {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 20px;
+      min-height: 400px;
+    }
+
+    .panel {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .panel-header h2 {
+      font-size: 1rem;
+    }
+
+    .search-input {
+      background-color: var(--bg-main);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    /* Table Styles */
+    .table-container {
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    tbody tr {
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background-color: var(--bg-card-hover);
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge.optimal { background: rgba(22, 163, 74, 0.2); color: #4ade80; }
+    .badge.low { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge.out { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+    /* Inspector Panel */
+    .inspector-content {
+      background-color: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    /* Form Styles */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background-color: var(--accent-green);
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Drawer -->
+  <sidebar>
+    <div>
+      <div class="brand">
+        <h2>📱 AppSheet Workflow</h2>
+        <p>Apex Cloud Logistics</p>
+      </div>
+
+      <div class="nav-section-label">Modules</div>
+      <ul class="nav-list">
+        <li class="nav-item"><button class="active">📊 Dashboard</button></li>
+        <li class="nav-item"><button>🛒 Purchase Orders</button></li>
+        <li class="nav-item"><button>📦 Update Inventory</button></li>
+        <li class="nav-item"><button>🏷️ POS Sales</button></li>
+        <li class="nav-item"><button>⚙️ Adjustments</button></li>
+        <li class="nav-item"><button>📋 Transaction Logs</button></li>
+        <li class="nav-item"><button>📈 Reporting</button></li>
+        <li class="nav-item"><button>🔔 Reorder Alerts</button></li>
+      </ul>
+    </div>
+
+    <div class="user-footer">
+      <div class="user-info">👤 admin</div>
+      <button class="btn-logout" onclick="alert('Signed out successfully.')">Sign Out App</button>
+    </div>
+  </sidebar>
+
+  <!-- Main Content Area -->
+  <main>
+    <header>
+      <div>
+        <h1>📊 Strategic Executive Dashboard</h1>
+        <p>Real-time Operational Metrics & Strategic SKU Matrix</p>
+      </div>
+    </header>
+
+    <!-- KPI Section -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <h3>Active SKUs</h3>
+        <div class="value" id="kpi-skus">5</div>
+      </div>
+      <div class="kpi-card">
+        <h3>Pending POs</h3>
+        <div class="value" id="kpi-pos">1</div>
+      </div>
+      <div class="kpi-card">
+        <h3>Low Stock Alerts</h3>
+        <div class="value" id="kpi-alerts">2</div>
+      </div>
+      <div class="kpi-card">
+        <h3>Total Revenue</h3>
+        <div class="value revenue" id="kpi-rev">₱0.00</div>
+      </div>
+    </section>
+
+    <!-- Dashboard Body -->
+    <section class="dashboard-body">
+      <!-- Master Register -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🌐 Strategic Inventory Control</h2>
+          <input type="text" id="search-input" class="search-input" placeholder="Filter SKU or item..." onkeyup="filterTable()">
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Inspector Area -->
+      <div class="panel">
+        <div class="panel-header">
+          <h2>🔍 SKU Intelligence & Actions</h2>
+        </div>
+        <div class="inspector-content" id="inspector-box">
+Select any SKU from the master register table on the left to inspect strategic inventory data, valuation, velocity metrics, and execute direct operational controls.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Sample In-Memory Database
+    const inventory = [
+      { sku: "SKU-001", name: "Organic Milk 1L", category: "Dairy", quantity: 40, cost: 75.00, price: 149.50, reorder: 10, sold: 12 },
+      { sku: "SKU-002", name: "Whole Wheat Bread", category: "Bakery", quantity: 25, cost: 60.00, price: 124.50, reorder: 8, sold: 5 },
+      { sku: "SKU-003", name: "Fresh Eggs (Dozen)", category: "Dairy", quantity: 30, cost: 100.00, price: 199.50, reorder: 5, sold: 20 },
+      { sku: "SKU-004", name: "Arabica Coffee Beans", category: "Beverages", quantity: 15, cost: 300.00, price: 649.50, reorder: 4, sold: 2 },
+      { sku: "SKU-005", name: "Cheddar Cheese Block", category: "Dairy", quantity: 3, cost: 150.00, price: 299.50, reorder: 5, sold: 8 }
+    ];
+
+    function renderTable(items) {
+      const tbody = document.getElementById("inventory-tbody");
+      tbody.innerHTML = "";
+
+      items.forEach(item => {
+        let statusBadge = '<span class="badge optimal">Optimal</span>';
+        if (item.quantity <= 0) {
+          statusBadge = '<span class="badge out">Out of Stock</span>';
+        } else if (item.quantity <= item.reorder) {
+          statusBadge = '<span class="badge low">Low Stock</span>';
+        }
+
+        const tr = document.createElement("tr");
+        tr.onclick = () => inspectItem(item);
+        tr.innerHTML = `
+          <td><strong>${item.sku}</strong></td>
+          <td>${item.name}</td>
+          <td>${item.category}</td>
+          <td>${item.quantity}</td>
+          <td>₱${item.price.toFixed(2)}</td>
+          <td>${statusBadge}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function inspectItem(item) {
+      const margin = ((item.price - item.cost) / item.price * 100).toFixed(1);
+      const totalVal = (item.quantity * item.cost).toLocaleString("en-US", { minimumFractionDigits: 2 });
+      
+      let assessment = "✅ HEALTHY: Stock levels are optimal for current operational demand.";
+      if (item.quantity <= 0) {
+        assessment = "⚠️ CRITICAL: Stock is completely depleted!\nImmediate PO reorder strongly advised.";
+      } else if (item.quantity <= item.reorder) {
+        assessment = "⚠️ WARNING: Stock is at or below reorder threshold.\nConsider generating automated replenishment.";
+      }
+
+      const text = `========================================
+STRATEGIC SKU PROFILE: ${item.sku}
+========================================
+• Product Name: ${item.name}
+• Category:     ${item.category}
+----------------------------------------
+• Current Stock: ${item.quantity} units
+• Reorder Point: ${item.reorder} units
+• Cost Price:    ₱${item.cost.toFixed(2)}
+• Selling Price: ₱${item.price.toFixed(2)}
+• Profit Margin: ${margin}%
+• Inventory Val: ₱${totalVal}
+• Total Volume Sold (POS): ${item.sold} units
+----------------------------------------
+STATUS ASSESSMENT:
+${assessment}`;
+
+      document.getElementById("inspector-box").innerText = text;
+    }
+
+    function filterTable() {
+      const query = document.getElementById("search-input").value.toLowerCase();
+      const filtered = inventory.filter(i => 
+        i.sku.toLowerCase().includes(query) || 
+        i.name.toLowerCase().includes(query) ||
+        i.category.toLowerCase().includes(query)
+      );
+      renderTable(filtered);
+    }
+
+    // Initial load
+    renderTable(inventory);
+  </script>
+</body>
+</html>
